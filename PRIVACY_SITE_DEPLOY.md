@@ -1,6 +1,6 @@
-# Deploy the privacy policy site with AWS Amplify
+# Deploy the website with AWS Amplify
 
-The static site is in `privacy-policy-site/`. The repository-root `amplify.yml` tells Amplify to publish that directory without a frontend framework build.
+The static website is in `privacy-policy-site/`. The repository-root `amplify.yml` tells Amplify to publish that directory without a frontend framework build. It includes both the privacy policy and the AdMob `app-ads.txt` file.
 
 ## Before deploying
 
@@ -14,6 +14,15 @@ The static site is in `privacy-policy-site/`. The repository-root `amplify.yml` 
 2. Connect the Git repository and select the branch to publish.
 3. Keep the repository root as the app root and use the committed `amplify.yml` build specification.
 4. Save and deploy. Amplify will publish `privacy-policy-site/` and provide an HTTPS URL.
-5. Open the URL, verify the policy and contact link, then use that public HTTPS URL in the app's Google Play Console privacy-policy field. A custom domain is optional.
+5. Open the public HTTPS URL and verify the policy and contact link.
+6. Verify `https://<your-domain>/app-ads.txt` returns this exact line:
+
+   ```text
+   google.com, pub-8841998984547985, DIRECT, f08c47fec0942fa0
+   ```
+
+7. In Google Play Console, set the website under the app's **Store listing → Contact details → Website** to the public website URL on the same domain that serves `app-ads.txt`. Set the privacy-policy field to the policy page URL.
+
+A custom domain is optional, but use the final domain consistently in Google Play Console and in the URL where `app-ads.txt` is served.
 
 The site is static and does not need environment variables, a backend, or a JavaScript framework.
