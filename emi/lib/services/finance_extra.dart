@@ -14,7 +14,9 @@ class FinanceExtra {
   }
 
   static bool _validMoney(double value, {bool allowZero = true}) =>
-      value.isFinite && value >= (allowZero ? 0.0 : 1e-12) && value <= _maxMoney;
+      value.isFinite &&
+      value >= (allowZero ? 0.0 : 1e-12) &&
+      value <= _maxMoney;
 
   static bool _validRate(double value) =>
       value.isFinite && value >= 0.0 && value <= _maxRate;
@@ -41,8 +43,11 @@ class FinanceExtra {
     required int years,
     int compoundingPerYear = 4,
   }) {
-    if (!_validMoney(principal) || !_validRate(annualRate) || years <= 0 ||
-        compoundingPerYear <= 0 || years * compoundingPerYear > _maxMonths) return 0.0;
+    if (!_validMoney(principal) ||
+        !_validRate(annualRate) ||
+        years <= 0 ||
+        compoundingPerYear <= 0 ||
+        years * compoundingPerYear > _maxMonths) return 0.0;
     if (principal == 0) return 0.0;
     if (annualRate == 0) return _roundMoney(principal);
 
@@ -54,21 +59,29 @@ class FinanceExtra {
   }
 
   /// Indian RD convention: monthly deposits, quarterly-compounded interest.
-  /// Uses the standard Indian RD calculator approximation:
-  /// M = P*n + P*n(n+1)/2 * r/400.
+  /// Each monthly deposit is added to the balance and the quarterly rate is
+  /// applied after every third deposit.
   static double rdMaturity({
     required double monthlyDeposit,
     required double annualRate,
     required int months,
   }) {
-    if (!_validMoney(monthlyDeposit) || !_validRate(annualRate) ||
-        months <= 0 || months > _maxMonths) return 0.0;
-    if (annualRate == 0) return _roundMoney(monthlyDeposit * months);
+    if (!_validMoney(monthlyDeposit) ||
+        !_validRate(annualRate) ||
+        months <= 0 ||
+        months > _maxMonths) return 0.0;
+    if (monthlyDeposit == 0) return 0.0;
 
-    final n = months.toDouble();
-    final result = monthlyDeposit * n +
-        monthlyDeposit * n * (n + 1.0) * annualRate / 400.0;
-    return result.isFinite && result <= _maxMoney ? _roundMoney(result) : 0.0;
+    var corpus = 0.0;
+    final quarterlyRate = annualRate / 400.0;
+    for (var month = 1; month <= months; month++) {
+      corpus += monthlyDeposit;
+      if (month % 3 == 0) {
+        corpus *= 1.0 + quarterlyRate;
+      }
+      if (!corpus.isFinite || corpus > _maxMoney) return 0.0;
+    }
+    return _roundMoney(corpus);
   }
 
   /// PPF illustration assuming the yearly contribution is made at the beginning
@@ -80,7 +93,10 @@ class FinanceExtra {
     required double annualRate,
     required int years,
   }) {
-    if (!_validMoney(yearlyDeposit) || !_validRate(annualRate) || years <= 0 || years > 100) return 0.0;
+    if (!_validMoney(yearlyDeposit) ||
+        !_validRate(annualRate) ||
+        years <= 0 ||
+        years > 100) return 0.0;
     var corpus = 0.0;
     final r = annualRate / 100.0;
     for (var year = 0; year < years; year++) {
@@ -98,8 +114,11 @@ class FinanceExtra {
     required double annualRate,
     required int years,
   }) {
-    if (!_validMoney(goal) || !_validMoney(currentSavings) || !_validRate(annualRate) ||
-        years <= 0 || years * 12 > _maxMonths) return 0.0;
+    if (!_validMoney(goal) ||
+        !_validMoney(currentSavings) ||
+        !_validRate(annualRate) ||
+        years <= 0 ||
+        years * 12 > _maxMonths) return 0.0;
 
     final months = years * 12;
     final r = annualRate / 1200.0;

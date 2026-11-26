@@ -44,11 +44,10 @@ class _HomeFeature {
 }
 
 class HomeScreen extends StatefulWidget {
-  final String language;
-  final ValueChanged<String> onLanguageChanged;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final ThemeMode themeMode;
-  const HomeScreen({super.key, required this.language, required this.onLanguageChanged, this.onThemeModeChanged, required this.themeMode});
+  const HomeScreen(
+      {super.key, this.onThemeModeChanged, required this.themeMode});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -57,11 +56,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late Future<List<dynamic>> _dashboardData;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
+    _dashboardData = _loadDashboardData();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -72,6 +73,13 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _reloadDashboardData() {
+    final dashboardData = _loadDashboardData();
+    setState(() {
+      _dashboardData = dashboardData;
+    });
   }
 
   Future<void> _open(Widget page) async {
@@ -98,12 +106,14 @@ class _HomeScreenState extends State<HomeScreen>
         },
       ),
     );
-    if (mounted) setState(() {});
+    if (mounted) {
+      _reloadDashboardData();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = AppStrings(widget.language);
+    const s = AppStrings();
     return Scaffold(
       key: _scaffoldKey,
       drawer: _buildNavigationDrawer(s),
@@ -117,23 +127,19 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 18),
               _homeHero(s),
               const SizedBox(height: 18),
-              _sectionTitle('Popular Calculators', 'Your most-used money calculations'),
+              _sectionTitle(
+                  'Popular tools & calculators', 'Your most-used money tools'),
               const SizedBox(height: 11),
               _primaryCalculatorGrid(),
               const SizedBox(height: 18),
-              _sectionTitle('Featured Tools', 'Important tools from the menu, right here on Home'),
+              _personalDashboard(),
+              const SizedBox(height: 18),
+              _sectionTitle('More ways to plan',
+                  'Explore tools for your next money decision'),
               const SizedBox(height: 11),
               _featuredHomeTools(),
-              const SizedBox(height: 18),
-              _sectionTitle('Quick Tools', 'Useful tools without cluttering Home'),
-              const SizedBox(height: 11),
-              _quickToolRow(),
-              const SizedBox(height: 18),
-              _personalDashboard(),
               const SizedBox(height: 14),
               const FinanceBannerAd(),
-              const SizedBox(height: 14),
-              _recentAndPlanningRow(),
             ],
           ),
         ),
@@ -166,28 +172,43 @@ class _HomeScreenState extends State<HomeScreen>
             children: [
               Row(children: [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Smart money tools', style: TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800,
-                      color: AppTheme.primary.withValues(alpha: .9),
-                    )),
-                    const SizedBox(height: 5),
-                    Text(AppStrings.translate(context, 'Calculate before you commit.'), style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w900,
-                      height: 1.08,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    )),
-                    const SizedBox(height: 7),
-                    Text(AppStrings.translate(context, 'Loans, investments, GST and everyday finance tools in one place.'),
-                      style: TextStyle(
-                        fontSize: 12, height: 1.4,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .62),
-                      )),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Smart money tools',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primary.withValues(alpha: .9),
+                            )),
+                        const SizedBox(height: 5),
+                        Text(
+                            AppStrings.translate(
+                                context, 'Calculate before you commit.'),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              height: 1.08,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            )),
+                        const SizedBox(height: 7),
+                        Text(
+                            AppStrings.translate(context,
+                                'Loans, investments, GST and everyday finance tools in one place.'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: .62),
+                            )),
+                      ]),
                 ),
                 const SizedBox(width: 12),
                 Container(
-                  width: 58, height: 58,
+                  width: 58,
+                  height: 58,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(19),
                     gradient: LinearGradient(
@@ -197,21 +218,29 @@ class _HomeScreenState extends State<HomeScreen>
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    boxShadow: [BoxShadow(
-                      color: AppTheme.primary.withValues(alpha: .20),
-                      blurRadius: 20, offset: const Offset(0, 8),
-                    )],
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primary.withValues(alpha: .20),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      )
+                    ],
                   ),
-                  child: const Icon(Icons.calculate_rounded, color: Colors.white, size: 29),
+                  child: const Icon(Icons.calculate_rounded,
+                      color: Colors.white, size: 29),
                 ),
               ]),
               const SizedBox(height: 15),
               Row(children: [
-                Expanded(child: _heroAction(Icons.search_rounded, 'Find a calculator',
-                    () => _open(const SearchScreen()))),
+                Expanded(
+                    child: _heroAction(
+                        Icons.search_rounded,
+                        'Find a calculator',
+                        () => _open(const SearchScreen()))),
                 const SizedBox(width: 9),
-                Expanded(child: _heroAction(Icons.bookmark_outline_rounded, 'My plans',
-                    () => _open(const SavedPlansScreen()))),
+                Expanded(
+                    child: _heroAction(Icons.bookmark_outline_rounded,
+                        'My plans', () => _open(const SavedPlansScreen()))),
               ]),
             ],
           ),
@@ -219,7 +248,6 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
   }
-
 
   Widget _heroAction(IconData icon, String label, VoidCallback onTap) {
     return Material(
@@ -239,7 +267,8 @@ class _HomeScreenState extends State<HomeScreen>
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -249,35 +278,160 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-
   Widget _primaryCalculatorGrid() {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      childAspectRatio: 1.48,
-      children: [
-        _primaryCard(Icons.account_balance_rounded, 'EMI Calculator',
-            'Loan EMI & interest', const [Color(0xFF2563EB), Color(0xFF3B82F6)],
-            () => _open(const EmiScreen())),
-        _primaryCard(Icons.auto_graph_rounded, 'SIP Calculator',
-            'Returns & wealth', const [Color(0xFF10B981), Color(0xFF14B8A6)],
-            () => _open(const SipScreen())),
-        _primaryCard(Icons.payments_rounded, 'Prepayment',
-            'Save loan interest', const [Color(0xFF0F766E), Color(0xFF14B8A6)],
-            () => _open(const PrepaymentScreen())),
-        _primaryCard(Icons.receipt_long_rounded, 'GST Calculator',
-            'Add or remove GST', const [Color(0xFFD97706), Color(0xFFF59E0B)],
-            () => _open(const GstScreen())),
-      ],
+    return FutureBuilder<List<dynamic>>(
+      future: _dashboardData,
+      builder: (context, snapshot) {
+        final history = snapshot.data == null
+            ? <CalculationRecord>[]
+            : snapshot.data![3] as List<CalculationRecord>;
+        final favorites = snapshot.data == null
+            ? <String>{}
+            : snapshot.data![4] as Set<String>;
+        final recentTypes = <String>[];
+        for (final record in history) {
+          final type = switch (record.type) {
+            'emi' || 'home_loan' => 'emi',
+            'sip' || 'step_up_sip' || 'sip_swp' || 'goal' => 'sip',
+            'prepayment' => 'prepayment',
+            'gst' => 'gst',
+            'cash_counter' => 'cash_counter',
+            _ => null,
+          };
+          if (type != null && !recentTypes.contains(type)) {
+            recentTypes.add(type);
+          }
+        }
+
+        final cards = <(String, String, Widget)>[
+          (
+            'emi',
+            'EMI Calculator',
+            _primaryCard(
+              Icons.account_balance_rounded,
+              'EMI Calculator',
+              'Loan EMI & interest',
+              const [Color(0xFF2563EB), Color(0xFF3B82F6)],
+              () => _open(const EmiScreen()),
+              isFavorite: favorites.contains('EMI Calculator'),
+              onFavoriteChanged: () =>
+                  _toggleCalculatorFavorite('EMI Calculator'),
+            ),
+          ),
+          (
+            'sip',
+            'SIP Calculator',
+            _primaryCard(
+              Icons.auto_graph_rounded,
+              'SIP Calculator',
+              'Returns & wealth',
+              const [Color(0xFF10B981), Color(0xFF14B8A6)],
+              () => _open(const SipScreen()),
+              isFavorite: favorites.contains('SIP Calculator'),
+              onFavoriteChanged: () =>
+                  _toggleCalculatorFavorite('SIP Calculator'),
+            ),
+          ),
+          (
+            'prepayment',
+            'Prepayment',
+            _primaryCard(
+              Icons.payments_rounded,
+              'Prepayment',
+              'Save loan interest',
+              const [Color(0xFF0F766E), Color(0xFF14B8A6)],
+              () => _open(const PrepaymentScreen()),
+              isFavorite: favorites.contains('Prepayment'),
+              onFavoriteChanged: () => _toggleCalculatorFavorite('Prepayment'),
+            ),
+          ),
+          (
+            'gst',
+            'GST Calculator',
+            _primaryCard(
+              Icons.receipt_long_rounded,
+              'GST Calculator',
+              'Add or remove GST',
+              const [Color(0xFFD97706), Color(0xFFF59E0B)],
+              () => _open(const GstScreen()),
+              isFavorite: favorites.contains('GST Calculator'),
+              onFavoriteChanged: () =>
+                  _toggleCalculatorFavorite('GST Calculator'),
+            ),
+          ),
+          (
+            'cash_counter',
+            'Cash Counter',
+            _primaryCard(
+              Icons.currency_rupee_rounded,
+              'Cash Counter',
+              'Count notes & match totals',
+              const [Color(0xFF059669), Color(0xFF10B981)],
+              () => _open(const CashCounterScreen()),
+              isFavorite: favorites.contains('Cash Counter'),
+              onFavoriteChanged: () =>
+                  _toggleCalculatorFavorite('Cash Counter'),
+            ),
+          ),
+        ];
+        final defaultOrder = cards.map((card) => card.$1).toList();
+        cards.sort((a, b) {
+          final aRank = _calculatorRank(a.$1, a.$2, recentTypes, favorites);
+          final bRank = _calculatorRank(b.$1, b.$2, recentTypes, favorites);
+          final rankComparison = aRank.compareTo(bRank);
+          if (rankComparison != 0) return rankComparison;
+          return defaultOrder
+              .indexOf(a.$1)
+              .compareTo(defaultOrder.indexOf(b.$1));
+        });
+
+        return GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1.48,
+          children: cards.map((card) => card.$3).toList(),
+        );
+      },
     );
   }
 
-  Widget _primaryCard(IconData icon, String title, String subtitle,
-      List<Color> colors, VoidCallback onTap) {
-    final index = ['EMI Calculator', 'SIP Calculator', 'Prepayment', 'GST Calculator'].indexOf(title);
+  int _calculatorRank(
+    String type,
+    String title,
+    List<String> recentTypes,
+    Set<String> favorites,
+  ) {
+    if (favorites.contains(title)) return -1;
+    final recentRank = recentTypes.indexOf(type);
+    return recentRank == -1 ? 100 : recentRank;
+  }
+
+  Future<void> _toggleCalculatorFavorite(String title) async {
+    await LocalStore.toggleFavorite(title);
+    if (mounted) {
+      _reloadDashboardData();
+    }
+  }
+
+  Widget _primaryCard(
+    IconData icon,
+    String title,
+    String subtitle,
+    List<Color> colors,
+    VoidCallback onTap, {
+    required bool isFavorite,
+    required VoidCallback onFavoriteChanged,
+  }) {
+    final index = [
+      'EMI Calculator',
+      'SIP Calculator',
+      'Prepayment',
+      'GST Calculator',
+      'Cash Counter'
+    ].indexOf(title);
     final delay = 120 + (index < 0 ? 0 : index * 90);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
@@ -298,10 +452,12 @@ class _HomeScreenState extends State<HomeScreen>
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(
-                  width: 39, height: 39,
+                  width: 39,
+                  height: 39,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
                     gradient: LinearGradient(colors: colors),
@@ -309,14 +465,38 @@ class _HomeScreenState extends State<HomeScreen>
                   child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const Spacer(),
-                Icon(Icons.arrow_forward_rounded, size: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .35)),
+                IconButton(
+                  tooltip: isFavorite
+                      ? 'Remove $title from favorites'
+                      : 'Add $title to favorites',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onFavoriteChanged,
+                  icon: Icon(
+                    isFavorite
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color:
+                        isFavorite ? const Color(0xFFF59E0B) : AppTheme.muted,
+                    size: 20,
+                  ),
+                ),
+                Icon(Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: .35)),
               ]),
               const Spacer(),
-              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: AppTheme.muted)),
+              Text(subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      const TextStyle(fontSize: 10.5, color: AppTheme.muted)),
             ]),
           ),
         ),
@@ -363,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen>
         'Planning Hub',
         'Plan goals, loans and savings',
         const [Color(0xFFD97706), Color(0xFFF59E0B)],
-        () => _open(PlanningHubScreen(language: widget.language)),
+        () => _open(const PlanningHubScreen()),
         'PLAN',
       ),
       _HomeFeature(
@@ -431,17 +611,20 @@ class _HomeScreenState extends State<HomeScreen>
                           gradient: LinearGradient(colors: feature.colors),
                           boxShadow: [
                             BoxShadow(
-                              color: feature.colors.first.withValues(alpha: .18),
+                              color:
+                                  feature.colors.first.withValues(alpha: .18),
                               blurRadius: 12,
                               offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                        child: Icon(feature.icon, color: Colors.white, size: 20),
+                        child:
+                            Icon(feature.icon, color: Colors.white, size: 20),
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 4),
                         decoration: BoxDecoration(
                           color: feature.colors.first.withValues(alpha: .10),
                           borderRadius: BorderRadius.circular(8),
@@ -463,14 +646,16 @@ class _HomeScreenState extends State<HomeScreen>
                     feature.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     feature.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5, color: AppTheme.muted),
+                    style:
+                        const TextStyle(fontSize: 10.5, color: AppTheme.muted),
                   ),
                 ],
               ),
@@ -479,49 +664,6 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
     );
-  }
-
-  Widget _quickToolRow() {
-    return Row(children: [
-      Expanded(child: _quickTool(Icons.percent_rounded, 'Rate Finder',
-          () => _open(const InterestRateScreen()))),
-      const SizedBox(width: 9),
-      Expanded(child: _quickTool(Icons.swap_vert_rounded, 'SIP & SWP',
-          () => _open(const SipSwpScreen()))),
-      const SizedBox(width: 9),
-      Expanded(child: _quickTool(Icons.event_note_rounded, 'Planning',
-          () => _open(PlanningHubScreen(language: widget.language)))),
-    ]);
-  }
-
-  Widget _quickTool(IconData icon, String title, VoidCallback onTap) {
-    return Material(
-      color: Theme.of(context).cardColor,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          child: Column(children: [
-            Icon(icon, color: AppTheme.primary, size: 22),
-            const SizedBox(height: 6),
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _recentAndPlanningRow() {
-    return Row(children: [
-      Expanded(child: _wideMini(Icons.event_note_rounded, 'Planning Hub',
-          () => _open(PlanningHubScreen(language: widget.language)))),
-      const SizedBox(width: 10),
-      Expanded(child: _wideMini(Icons.health_and_safety_rounded, 'Financial Health',
-          () => _open(const FinancialHealthScreen()))),
-    ]);
   }
 
   Widget _header(AppStrings s) {
@@ -696,68 +838,87 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 8),
                   _drawerLabel('MAIN', muted),
-                  _drawerItem(Icons.home_rounded, 'Home', drawerText, () => Navigator.pop(context)),
-                  _drawerItem(Icons.search_rounded, 'Search all calculators', drawerText, () {
+                  _drawerItem(Icons.home_rounded, 'Home', drawerText,
+                      () => Navigator.pop(context)),
+                  _drawerItem(Icons.search_rounded, 'Search all calculators',
+                      drawerText, () {
                     Navigator.pop(context);
                     _open(const SearchScreen());
                   }),
                   const SizedBox(height: 8),
                   _drawerLabel('LOANS', muted),
-                  _drawerItem(Icons.account_balance_rounded, 'EMI Calculator', drawerText, () {
+                  _drawerItem(Icons.account_balance_rounded, 'EMI Calculator',
+                      drawerText, () {
                     Navigator.pop(context);
                     _open(const EmiScreen());
                   }),
-                  _drawerItem(Icons.payments_rounded, 'Loan Prepayment', drawerText, () {
+                  _drawerItem(
+                      Icons.payments_rounded, 'Loan Prepayment', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const PrepaymentScreen());
                   }),
-                  _drawerItem(Icons.percent_rounded, 'Interest Rate Finder', drawerText, () {
+                  _drawerItem(
+                      Icons.percent_rounded, 'Interest Rate Finder', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const InterestRateScreen());
                   }),
-                  _drawerItem(Icons.grid_view_rounded, 'More Loan & Savings Calculators', drawerText, () {
+                  _drawerItem(Icons.grid_view_rounded,
+                      'More Loan & Savings Calculators', drawerText, () {
                     Navigator.pop(context);
                     _open(const ExtraCalculatorsScreen());
                   }),
                   const SizedBox(height: 8),
                   _drawerLabel('INVESTMENTS', muted),
-                  _drawerItem(Icons.auto_graph_rounded, 'SIP Planner', drawerText, () {
+                  _drawerItem(
+                      Icons.auto_graph_rounded, 'SIP Planner', drawerText, () {
                     Navigator.pop(context);
                     _open(const SipScreen());
                   }),
-                  _drawerItem(Icons.trending_up_rounded, 'Step-up SIP', drawerText, () {
+                  _drawerItem(
+                      Icons.trending_up_rounded, 'Step-up SIP', drawerText, () {
                     Navigator.pop(context);
                     _open(const StepUpSipScreen());
                   }),
-                  _drawerItem(Icons.swap_vert_rounded, 'SIP & SWP', drawerText, () {
+                  _drawerItem(Icons.swap_vert_rounded, 'SIP & SWP', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const SipSwpScreen());
                   }),
                   const SizedBox(height: 8),
                   _drawerLabel('QUICK TOOLS', muted),
-                  _drawerItem(Icons.receipt_long_rounded, 'GST Calculator', drawerText, () {
+                  _drawerItem(
+                      Icons.receipt_long_rounded, 'GST Calculator', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const GstScreen());
                   }),
-                  _drawerItem(Icons.payments_rounded, 'Cash Counter', drawerText, () {
+                  _drawerItem(
+                      Icons.payments_rounded, 'Cash Counter', drawerText, () {
                     Navigator.pop(context);
                     _open(const CashCounterScreen());
                   }),
-                  _drawerItem(Icons.tune_rounded, 'Decision Center', drawerText, () {
+                  _drawerItem(Icons.tune_rounded, 'Decision Center', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const DecisionCenterScreen());
                   }),
-                  _drawerItem(Icons.event_note_rounded, 'Planning Hub', drawerText, () {
+                  _drawerItem(
+                      Icons.event_note_rounded, 'Planning Hub', drawerText, () {
                     Navigator.pop(context);
-                    _open(PlanningHubScreen(language: widget.language));
+                    _open(const PlanningHubScreen());
                   }),
                   const SizedBox(height: 8),
                   _drawerLabel('YOUR FINANCES', muted),
-                  _drawerItem(Icons.favorite_rounded, 'Financial Health', drawerText, () {
+                  _drawerItem(
+                      Icons.favorite_rounded, 'Financial Health', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const FinancialHealthScreen());
                   }),
-                  _drawerItem(Icons.bookmark_rounded, 'Saved Plans', drawerText, () {
+                  _drawerItem(Icons.bookmark_rounded, 'Saved Plans', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const SavedPlansScreen());
                   }),
@@ -765,25 +926,29 @@ class _HomeScreenState extends State<HomeScreen>
                     Navigator.pop(context);
                     _open(const FavoritesScreen());
                   }),
-                  _drawerItem(Icons.notifications_active_rounded, 'Reminders', drawerText, () {
+                  _drawerItem(Icons.notifications_active_rounded, 'Reminders',
+                      drawerText, () {
                     Navigator.pop(context);
                     _open(const RemindersScreen());
                   }),
-                  _drawerItem(Icons.history_rounded, 'Calculation History', drawerText, () {
+                  _drawerItem(
+                      Icons.history_rounded, 'Calculation History', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(const HistoryScreen());
                   }),
                   const SizedBox(height: 8),
                   _drawerLabel('APP', muted),
-                  _drawerItem(Icons.settings_rounded, 'Settings', drawerText, () {
+                  _drawerItem(Icons.settings_rounded, 'Settings', drawerText,
+                      () {
                     Navigator.pop(context);
                     _open(SettingsScreen(
-                        language: widget.language,
-                        onLanguageChanged: widget.onLanguageChanged,
                         onThemeModeChanged: widget.onThemeModeChanged,
                         themeMode: widget.themeMode));
                   }),
-                  _drawerItem(Icons.info_outline_rounded, 'About & help', drawerText, () {
+                  _drawerItem(
+                      Icons.info_outline_rounded, 'About & help', drawerText,
+                      () {
                     Navigator.pop(context);
                     _showAboutDialog();
                   }),
@@ -821,13 +986,8 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _featuredDrawerItem(
-      IconData icon,
-      String title,
-      String subtitle,
-      List<Color> colors,
-      Color textColor,
-      VoidCallback onTap) {
+  Widget _featuredDrawerItem(IconData icon, String title, String subtitle,
+      List<Color> colors, Color textColor, VoidCallback onTap) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
       decoration: BoxDecoration(
@@ -948,17 +1108,18 @@ class _HomeScreenState extends State<HomeScreen>
         height: 38,
         decoration: BoxDecoration(
           color: (Theme.of(context).brightness == Brightness.dark
-              ? AppTheme.darkIcon
-              : AppTheme.primary).withValues(alpha: .13),
+                  ? AppTheme.darkIcon
+                  : AppTheme.primary)
+              .withValues(alpha: .13),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
-            icon,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppTheme.darkIcon
-                : AppTheme.primary,
-            size: 20,
-          ),
+          icon,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppTheme.darkIcon
+              : AppTheme.primary,
+          size: 20,
+        ),
       ),
       title: Text(title,
           style: TextStyle(
@@ -975,23 +1136,34 @@ class _HomeScreenState extends State<HomeScreen>
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.account_balance_wallet_rounded),
       children: [
-        Text(AppStrings.translate(context, 'Calculate loans, investments, GST and everyday finance tools in one app.')),
+        Text(AppStrings.translate(context,
+            'Calculate loans, investments, GST and everyday finance tools in one app.')),
         const SizedBox(height: 10),
-        const Text('For guidance only. Verify important financial decisions with your lender, tax professional or investment provider.'),
+        const Text(
+            'For guidance only. Verify important financial decisions with your lender, tax professional or investment provider.'),
       ],
     );
   }
 
-
   Widget _personalDashboard() {
     return FutureBuilder<List<dynamic>>(
-      future: Future.wait<dynamic>([
-        LocalStore.financialHealth(),
-        LocalStore.savedPlans(),
-        LocalStore.reminders(),
-        LocalStore.history(),
-      ]),
+      future: _dashboardData,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.error_outline_rounded),
+              title: const Text('Your snapshot could not be loaded'),
+              trailing: IconButton(
+                tooltip: 'Retry',
+                onPressed: () {
+                  _reloadDashboardData();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ),
+          );
+        }
         if (!snapshot.hasData) return const SizedBox.shrink();
         final health = snapshot.data![0] as FinancialHealth?;
         final plans = snapshot.data![1] as List<SavedPlan>;
@@ -1035,7 +1207,9 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(AppStrings.translate(context, 'Your money snapshot'),
+                        Text(
+                            AppStrings.translate(
+                                context, 'Your money snapshot'),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 2),
@@ -1054,101 +1228,86 @@ class _HomeScreenState extends State<HomeScreen>
                 ],
               ),
               const SizedBox(height: 14),
-              if (health != null) ...[
+              if (health == null &&
+                  plans.isEmpty &&
+                  reminders.isEmpty &&
+                  history.isEmpty) ...[
+                const Text(
+                  'Start with a simple monthly snapshot. Your numbers stay on this device.',
+                  style: TextStyle(fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => _open(const FinancialHealthScreen()),
+                  icon: const Icon(Icons.add_chart_rounded),
+                  label: const Text('Set up your money snapshot'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _open(const SearchScreen()),
+                  icon: const Icon(Icons.search_rounded),
+                  label: const Text('Explore calculators'),
+                ),
+              ] else ...[
+                if (health == null) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => _open(const FinancialHealthScreen()),
+                    icon: const Icon(Icons.add_chart_rounded),
+                    label: const Text('Set up your money snapshot'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (health != null) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                          child: _snapshotMetric(
+                              'Monthly surplus',
+                              indianCompact(surplus),
+                              surplus >= 0 ? Colors.green : Colors.orange)),
+                      const SizedBox(width: 9),
+                      Expanded(
+                          child: _snapshotMetric(
+                              'Debt / income',
+                              '${health.monthlyIncome > 0 ? (health.existingEmi / health.monthlyIncome * 100).toStringAsFixed(0) : '0'}%',
+                              AppTheme.primary)),
+                      const SizedBox(width: 9),
+                      Expanded(
+                          child: _snapshotMetric(
+                              'Emergency fund',
+                              health.monthlyExpenses + health.existingEmi > 0
+                                  ? '${(health.emergencyFund / (health.monthlyExpenses + health.existingEmi)).toStringAsFixed(1)} mo'
+                                  : '0 mo',
+                              Colors.teal)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Row(
                   children: [
                     Expanded(
-                        child: _snapshotMetric(
-                            'Monthly surplus',
-                            indianCompact(surplus),
-                            surplus >= 0 ? Colors.green : Colors.orange)),
+                        child: _dashboardAction(
+                            Icons.bookmark_rounded,
+                            '${plans.length} saved plan${plans.length == 1 ? '' : 's'}',
+                            () => _open(const SavedPlansScreen()))),
                     const SizedBox(width: 9),
                     Expanded(
-                        child: _snapshotMetric(
-                            'Debt / income',
-                            '${health.monthlyIncome > 0 ? (health.existingEmi / health.monthlyIncome * 100).toStringAsFixed(0) : '0'}%',
-                            AppTheme.primary)),
-                    const SizedBox(width: 9),
-                    Expanded(
-                        child: _snapshotMetric(
-                            'Emergency fund',
-                            health.monthlyExpenses + health.existingEmi > 0
-                                ? '${(health.emergencyFund / (health.monthlyExpenses + health.existingEmi)).toStringAsFixed(1)} mo'
-                                : '0 mo',
-                            Colors.teal)),
+                        child: _dashboardAction(
+                            Icons.notifications_active_rounded,
+                            next == null
+                                ? 'No reminders'
+                                : 'Next: ${next.title}',
+                            () => _open(const RemindersScreen()))),
                   ],
                 ),
-                const SizedBox(height: 12),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                      child: _dashboardAction(
-                          Icons.bookmark_rounded,
-                          '${plans.length} saved plan${plans.length == 1 ? '' : 's'}',
-                          () => _open(const SavedPlansScreen()))),
-                  const SizedBox(width: 9),
-                  Expanded(
-                      child: _dashboardAction(
-                          Icons.notifications_active_rounded,
-                          next == null ? 'No reminders' : 'Next: ${next.title}',
-                          () => _open(const RemindersScreen()))),
+                if (history.isNotEmpty) ...[
+                  const SizedBox(height: 11),
+                  _dashboardAction(
+                    Icons.history_rounded,
+                    'Recent: ${history.first.title} · ${history.first.summary}',
+                    () => _open(const HistoryScreen()),
+                  ),
                 ],
-              ),
-              if (history.isNotEmpty) ...[
-                const SizedBox(height: 11),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white.withValues(alpha: .04)
-                        : const Color(0xFFF7F7FB),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.history_rounded,
-                          size: 18, color: AppTheme.primary),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'Continue your last calculation',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF6B7280),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              history.first.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              history.first.summary,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ],
           ),
@@ -1156,6 +1315,14 @@ class _HomeScreenState extends State<HomeScreen>
       },
     );
   }
+
+  Future<List<dynamic>> _loadDashboardData() => Future.wait<dynamic>([
+        LocalStore.financialHealth(),
+        LocalStore.savedPlans(),
+        LocalStore.reminders(),
+        LocalStore.history(),
+        LocalStore.favorites(),
+      ]);
 
   Widget _snapshotMetric(String label, String value, Color accent) {
     return Container(
@@ -1206,28 +1373,6 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-
-  Widget _wideMini(IconData icon, String title, VoidCallback onTap) => Material(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Icon(icon, color: AppTheme.primary),
-                const SizedBox(width: 9),
-                Expanded(
-                    child: Text(title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 12))),
-                const Icon(Icons.chevron_right_rounded, size: 18)
-              ]),
-            )),
-      );
-
-
   Widget _sectionTitle(String title, String subtitle) {
     return Row(
       children: [
@@ -1248,6 +1393,4 @@ class _HomeScreenState extends State<HomeScreen>
       ],
     );
   }
-
-
 }

@@ -4,8 +4,7 @@ import '../services/app_strings.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback onDone;
-  final String language;
-  const OnboardingScreen({super.key, required this.onDone, required this.language});
+  const OnboardingScreen({super.key, required this.onDone});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -16,7 +15,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int page = 0;
 
   List<(String, String, IconData)> get data {
-    final s = AppStrings(widget.language);
+    const s = AppStrings();
     return [
       (s.planAndDecide, s.planAndDecideSub, Icons.explore_rounded),
       (s.loanEmi, s.loanEmiSub, Icons.account_balance_rounded),
@@ -58,15 +57,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           height: 150,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF3B82F6)]),
-                            boxShadow: const [BoxShadow(color: Color(0x202563EB), blurRadius: 35, offset: Offset(0, 18))],
+                            gradient: const LinearGradient(
+                                colors: [Color(0xFF2563EB), Color(0xFF3B82F6)]),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Color(0x202563EB),
+                                  blurRadius: 35,
+                                  offset: Offset(0, 18))
+                            ],
                           ),
                           child: Icon(item.$3, color: Colors.white, size: 66),
                         ),
                         const SizedBox(height: 42),
-                        Text(item.$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 31, fontWeight: FontWeight.w900)),
+                        Text(item.$1,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 31, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 14),
-                        Text(item.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5, color: Color(0xFF6B7280))),
+                        Text(item.$2,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.5,
+                                color: Color(0xFF6B7280))),
                       ],
                     ),
                   );
@@ -75,20 +88,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(data.length, (i) => AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: page == i ? 24 : 7,
-                height: 7,
-                decoration: BoxDecoration(color: page == i ? const Color(0xFF2563EB) : const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(10)),
-              )),
+              children: List.generate(
+                  data.length,
+                  (i) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: page == i ? 24 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                            color: page == i
+                                ? const Color(0xFF2563EB)
+                                : const Color(0xFFD1D5DB),
+                            borderRadius: BorderRadius.circular(10)),
+                      )),
             ),
             Padding(
               padding: const EdgeInsets.all(22),
               child: FilledButton(
-                onPressed: page == data.length - 1 ? finish : () => controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17))),
-                child: Text(page == data.length - 1 ? (widget.language == 'hi' ? 'Start planning' : 'Start planning') : (widget.language == 'hi' ? 'Continue' : 'Continue')),
+                onPressed: page == data.length - 1
+                    ? finish
+                    : () => controller.nextPage(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOut),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(17))),
+                child: Text(
+                    page == data.length - 1 ? 'Start planning' : 'Continue'),
               ),
             ),
           ],

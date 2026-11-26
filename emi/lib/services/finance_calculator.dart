@@ -16,11 +16,13 @@ import '../models/finance_models.dart';
 class FinanceCalculator {
   static const double _epsilon = 1e-12;
   static const int _maxMonths = 1200; // 100 years; prevents pathological input.
-  static const double _maxRate = 1000.0; // percentage/year; keeps calculations finite.
+  static const double _maxRate =
+      1000.0; // percentage/year; keeps calculations finite.
   // Keep the monetary ceiling below the exact-integer range of IEEE-754 doubles
   // once values are converted to paise (2^53 / 100 ~= 9.0e13).
   static const double _maxMoney = 9e13;
-  static const int _moneyScale = 100; // paise precision for user-facing monetary values.
+  static const int _moneyScale =
+      100; // paise precision for user-facing monetary values.
 
   static bool _validFinite(double value) => value.isFinite;
 
@@ -29,11 +31,15 @@ class FinanceCalculator {
   /// full precision; rounding is applied at monetary boundaries/schedule rows.
   static double _roundMoney(double value) {
     if (!value.isFinite) return value;
-    return (value * _moneyScale).roundToDouble() / _moneyScale;
+    final scaled = value * _moneyScale;
+    final adjusted = scaled >= 0 ? scaled + 1e-7 : scaled - 1e-7;
+    return adjusted.roundToDouble() / _moneyScale;
   }
 
   static bool _validMoney(double value, {bool allowZero = true}) =>
-      value.isFinite && value >= (allowZero ? 0.0 : _epsilon) && value <= _maxMoney;
+      value.isFinite &&
+      value >= (allowZero ? 0.0 : _epsilon) &&
+      value <= _maxMoney;
 
   static bool _validRate(double value) =>
       value.isFinite && value >= 0.0 && value <= _maxRate;
@@ -112,25 +118,34 @@ class FinanceCalculator {
       tenureMonths: tenureMonths,
     );
     if (payment == null) {
-      return const EmiResult(emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
+      return const EmiResult(
+          emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
     }
 
     final roundedPayment = _roundMoney(payment);
     if (!_validMoney(roundedPayment, allowZero: false)) {
-      return const EmiResult(emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
+      return const EmiResult(
+          emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
     }
 
     // Derive totals from the same paise-rounded amortization model used by the
     // schedule screen. This guarantees that headline totals and the detailed
     // schedule reconcile exactly.
-    final schedule = amortization(
-      principal: principal,
-      annualRate: annualRate,
-      tenureMonths: tenureMonths,
-      fixedEmi: roundedPayment,
-    );
+    var schedulePayment = roundedPayment;
+    var schedule = const <AmortizationRow>[];
+    for (var cent = 0; cent <= 100; cent++) {
+      schedule = amortization(
+        principal: principal,
+        annualRate: annualRate,
+        tenureMonths: tenureMonths,
+        fixedEmi: schedulePayment,
+      );
+      if (schedule.isNotEmpty && schedule.last.balance == 0.0) break;
+      schedulePayment = _roundMoney(schedulePayment + 0.01);
+    }
     if (schedule.isEmpty || schedule.last.balance != 0.0) {
-      return const EmiResult(emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
+      return const EmiResult(
+          emi: 0, totalInterest: 0, totalPayment: 0, principal: 0);
     }
     final totalPayment = _roundMoney(
       schedule.fold<double>(0.0, (sum, row) => sum + row.emi),
@@ -139,7 +154,7 @@ class FinanceCalculator {
       schedule.fold<double>(0.0, (sum, row) => sum + row.interest),
     );
     return EmiResult(
-      emi: roundedPayment,
+      emi: schedulePayment,
       totalInterest: totalInterest,
       totalPayment: totalPayment,
       principal: _roundMoney(principal),
@@ -157,7 +172,8 @@ class FinanceCalculator {
     required int tenureMonths,
     double? fixedEmi,
   }) {
-    if (!_validMoney(principal, allowZero: false) || !_validRate(annualRate) ||
+    if (!_validMoney(principal, allowZero: false) ||
+        !_validRate(annualRate) ||
         !_validMonths(tenureMonths)) {
       return const <AmortizationRow>[];
     }
@@ -167,8 +183,10 @@ class FinanceCalculator {
       annualRate: annualRate,
       tenureMonths: tenureMonths,
     );
-    final payment = fixedEmi ?? (calculatedEmi == null ? 0.0 : _roundMoney(calculatedEmi));
-    if (!_validMoney(payment, allowZero: false)) return const <AmortizationRow>[];
+    final payment =
+        fixedEmi ?? (calculatedEmi == null ? 0.0 : _roundMoney(calculatedEmi));
+    if (!_validMoney(payment, allowZero: false))
+      return const <AmortizationRow>[];
 
     final monthlyRate = _monthlyLoanRate(annualRate);
     final result = <AmortizationRow>[];
@@ -176,6 +194,8 @@ class FinanceCalculator {
 
     for (var month = 1; month <= tenureMonths && balance > 0.005; month++) {
       final rawInterest = balance * monthlyRate;
+      final openingBalance = _roundMoney(balance);
+      final interest = _roundMoney(rawInterest);
       var rawPrincipalPart = payment - rawInterest;
 
       // EMI below monthly interest can never amortize the loan.
@@ -184,9 +204,10 @@ class FinanceCalculator {
       // Apply paise rounding to each schedule component, then reconcile the
       // principal against the rounded opening balance. This mirrors how a
       // customer-facing loan schedule is normally represented.
-      final interest = _roundMoney(rawInterest);
       var principalPart = _roundMoney(rawPrincipalPart);
-      final openingBalance = _roundMoney(balance);
+      if (principalPart <= 0 && rawPrincipalPart > 0) {
+        principalPart = 0.01;
+      }
       if (principalPart > openingBalance || month == tenureMonths) {
         principalPart = openingBalance;
       }
@@ -230,7 +251,8 @@ class FinanceCalculator {
         newMonths: 0,
         newEmi: 0,
         valid: false,
-        error: 'Enter a valid outstanding balance, EMI, rate and remaining tenure.',
+        error:
+            'Enter a valid outstanding balance, EMI, rate and remaining tenure.',
       );
     }
 
@@ -252,13 +274,17 @@ class FinanceCalculator {
             fixedEmi: currentEmi,
           );
 
-    final oldInterest = oldSchedule.fold<double>(0.0, (sum, row) => sum + row.interest);
-    final newInterest = newSchedule.fold<double>(0.0, (sum, row) => sum + row.interest);
+    final oldInterest =
+        oldSchedule.fold<double>(0.0, (sum, row) => sum + row.interest);
+    final newInterest =
+        newSchedule.fold<double>(0.0, (sum, row) => sum + row.interest);
 
     // If current EMI is too small to amortize the loan, surface zero savings instead
     // of pretending that the truncated schedule is a valid payoff schedule.
-    final oldValid = oldSchedule.isNotEmpty && oldSchedule.last.balance <= 0.005;
-    final newValid = newBalance <= 0 || (newSchedule.isNotEmpty && newSchedule.last.balance <= 0.005);
+    final oldValid =
+        oldSchedule.isNotEmpty && oldSchedule.last.balance <= 0.005;
+    final newValid = newBalance <= 0 ||
+        (newSchedule.isNotEmpty && newSchedule.last.balance <= 0.005);
 
     if (!oldValid) {
       return PrepaymentResult(
@@ -270,9 +296,16 @@ class FinanceCalculator {
         interestSaved: 0.0,
         oldMonths: 0,
         newMonths: 0,
-        newEmi: newBalance <= 0 ? 0.0 : emi(principal: newBalance, annualRate: annualRate, tenureMonths: remainingMonths).emi,
+        newEmi: newBalance <= 0
+            ? 0.0
+            : emi(
+                    principal: newBalance,
+                    annualRate: annualRate,
+                    tenureMonths: remainingMonths)
+                .emi,
         valid: false,
-        error: 'Current EMI is too low to clear the loan within the entered remaining tenure.',
+        error:
+            'Current EMI is too low to clear the loan within the entered remaining tenure.',
       );
     }
 
@@ -282,7 +315,8 @@ class FinanceCalculator {
       newBalance: newBalance,
       oldTotalInterest: oldValid ? oldInterest : 0.0,
       newTotalInterest: newValid ? newInterest : 0.0,
-      interestSaved: oldValid && newValid ? math.max(0.0, oldInterest - newInterest) : 0.0,
+      interestSaved:
+          oldValid && newValid ? math.max(0.0, oldInterest - newInterest) : 0.0,
       oldMonths: oldValid ? oldSchedule.length : 0,
       newMonths: newValid ? newSchedule.length : 0,
       // This is the illustrative EMI if the borrower keeps the original remaining
@@ -302,7 +336,10 @@ class FinanceCalculator {
     required double annualRate,
     required int years,
   }) {
-    if (!_validMoney(monthlyInvestment) || !_validRate(annualRate) || years <= 0 || years * 12 > _maxMonths) {
+    if (!_validMoney(monthlyInvestment) ||
+        !_validRate(annualRate) ||
+        years <= 0 ||
+        years * 12 > _maxMonths) {
       return 0.0;
     }
 
@@ -330,7 +367,10 @@ class FinanceCalculator {
       if (!tax.isFinite || !total.isFinite || total > _maxMoney) {
         return const GstResult(baseAmount: 0, gstAmount: 0, totalAmount: 0);
       }
-      return GstResult(baseAmount: _roundMoney(amount), gstAmount: _roundMoney(tax), totalAmount: _roundMoney(total));
+      return GstResult(
+          baseAmount: _roundMoney(amount),
+          gstAmount: _roundMoney(tax),
+          totalAmount: _roundMoney(total));
     }
 
     // When the entered amount is GST-inclusive, extract the tax portion.
@@ -339,7 +379,10 @@ class FinanceCalculator {
     if (!tax.isFinite || !base.isFinite || base < 0) {
       return const GstResult(baseAmount: 0, gstAmount: 0, totalAmount: 0);
     }
-    return GstResult(baseAmount: _roundMoney(base), gstAmount: _roundMoney(tax), totalAmount: _roundMoney(amount));
+    return GstResult(
+        baseAmount: _roundMoney(base),
+        gstAmount: _roundMoney(tax),
+        totalAmount: _roundMoney(amount));
   }
 
   /// Simulates a monthly SWP with growth applied before each month's withdrawal.
@@ -350,8 +393,11 @@ class FinanceCalculator {
     required double monthlyWithdrawal,
     required int years,
   }) {
-    if (!_validMoney(corpus) || !_validRate(annualRate) || !_validMoney(monthlyWithdrawal) ||
-        years <= 0 || years * 12 > _maxMonths) return 0.0;
+    if (!_validMoney(corpus) ||
+        !_validRate(annualRate) ||
+        !_validMoney(monthlyWithdrawal) ||
+        years <= 0 ||
+        years * 12 > _maxMonths) return 0.0;
 
     var balance = corpus;
     final r = _monthlySipRate(annualRate);
@@ -384,9 +430,13 @@ class FinanceCalculator {
     required double annualStepUp,
     required int years,
   }) {
-    if (!_validMoney(initialMonthlyInvestment) || !_validRate(annualRate) ||
-        !_validFinite(annualStepUp) || annualStepUp < -100 ||
-        annualStepUp > 1000 || years <= 0 || years * 12 > _maxMonths) {
+    if (!_validMoney(initialMonthlyInvestment) ||
+        !_validRate(annualRate) ||
+        !_validFinite(annualStepUp) ||
+        annualStepUp < -100 ||
+        annualStepUp > 1000 ||
+        years <= 0 ||
+        years * 12 > _maxMonths) {
       return const <StepUpYear>[];
     }
 
@@ -401,7 +451,8 @@ class FinanceCalculator {
         // Contribution at the beginning of the month, then one month of growth.
         corpus = (corpus + monthly) * (1.0 + monthlyRate);
         investedTotal += monthly;
-        if (!corpus.isFinite || !investedTotal.isFinite) return const <StepUpYear>[];
+        if (!corpus.isFinite || !investedTotal.isFinite)
+          return const <StepUpYear>[];
       }
 
       result.add(StepUpYear(
@@ -458,5 +509,6 @@ class FinanceCalculator {
     return (low + high) / 2.0;
   }
 
-  static double mathPow(double base, int exponent) => math.pow(base, exponent).toDouble();
+  static double mathPow(double base, int exponent) =>
+      math.pow(base, exponent).toDouble();
 }

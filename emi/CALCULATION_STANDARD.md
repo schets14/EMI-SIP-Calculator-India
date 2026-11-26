@@ -52,9 +52,10 @@ Finance calculations are safety-critical product functionality. The app keeps fo
 - Whole-year tenure in the current UI.
 
 ## RD
-
 - Monthly deposits.
-- Uses the standard Indian RD calculator approximation: `M = P*n + P*n(n+1)/2 * r/400`, where `r` is annual rate in percent and `n` is the number of monthly instalments.
+- Uses month-by-month deposits with quarterly compounding.
+- At each month-end, the deposit is added to the balance; the annual rate divided by 400 is applied every third month.
+- This avoids a fragile closed-form approximation and reflects product timing assumptions explicitly.
 
 ## PPF
 

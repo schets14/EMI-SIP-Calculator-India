@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../services/app_strings.dart';
 import '../services/local_store.dart';
+import 'emi_screen.dart';
+import 'gst_screen.dart';
+import 'prepayment_screen.dart';
+import 'search_screen.dart';
+import 'sip_screen.dart';
+import 'cash_counter_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -22,7 +28,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.translate(context, 'Favorites'), style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(AppStrings.translate(context, 'Favorites'),
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: FutureBuilder<Set<String>>(
         future: future,
@@ -37,7 +44,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Tap the bookmark icon on a calculator to save it here.',
+                  'Tap the star on a tool or calculator to save it here.',
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -53,6 +60,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 trailing: IconButton(
+                  tooltip: 'Remove $item from favorites',
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () async {
                     await LocalStore.toggleFavorite(item);
@@ -61,6 +69,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       future = LocalStore.favorites();
                     });
                   },
+                ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => _calculatorFor(item)),
                 ),
               ),
             );
@@ -75,5 +87,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         },
       ),
     );
+  }
+
+  Widget _calculatorFor(String title) {
+    return switch (title) {
+      'EMI Calculator' => const EmiScreen(),
+      'SIP Calculator' => const SipScreen(),
+      'Prepayment' => const PrepaymentScreen(),
+      'GST Calculator' => const GstScreen(),
+      'Cash Counter' => const CashCounterScreen(),
+      _ => const SearchScreen(),
+    };
   }
 }

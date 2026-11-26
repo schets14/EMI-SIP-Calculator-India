@@ -7,7 +7,6 @@ class LocalStore {
   static const _historyKey = 'calculation_history_v1';
   static const _favoritesKey = 'favorite_calculators_v1';
   static const _onboardingKey = 'onboarding_done_v1';
-  static const _languageKey = 'app_language_v1';
   static const _lastUpdateCheckKey = 'last_update_check_ms_v1';
   static const _themeModeKey = 'theme_mode_v1';
 
@@ -16,26 +15,24 @@ class LocalStore {
     return prefs.getBool(_onboardingKey) ?? false;
   }
 
-  static Future<String> language() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_languageKey) ?? 'en';
-  }
-
-  static Future<void> setLanguage(String language) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_languageKey, language);
-  }
-
   static Future<String> themeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_themeModeKey) ?? 'system';
+    final mode = prefs.getString(_themeModeKey);
+    if (mode == null) {
+      await prefs.setString(_themeModeKey, 'system');
+      return 'system';
+    }
+    if (mode != 'light' && mode != 'dark' && mode != 'system') {
+      await prefs.setString(_themeModeKey, 'system');
+      return 'system';
+    }
+    return mode;
   }
 
   static Future<void> setThemeMode(String mode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeModeKey, mode);
   }
-
 
   static Future<void> setOnboardingDone() async {
     final prefs = await SharedPreferences.getInstance();
@@ -57,7 +54,8 @@ class LocalStore {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_historyKey) ?? [];
     return raw
-        .map((e) => CalculationRecord.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .map((e) =>
+            CalculationRecord.fromJson(jsonDecode(e) as Map<String, dynamic>))
         .toList();
   }
 
@@ -95,7 +93,9 @@ class LocalStore {
   static Future<List<SavedPlan>> savedPlans() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_plansKey) ?? [];
-    return raw.map((e) => SavedPlan.fromJson(jsonDecode(e) as Map<String, dynamic>)).toList();
+    return raw
+        .map((e) => SavedPlan.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .toList();
   }
 
   static Future<void> savePlan(SavedPlan plan) async {
@@ -103,20 +103,25 @@ class LocalStore {
     final items = await savedPlans();
     items.removeWhere((e) => e.id == plan.id);
     items.insert(0, plan);
-    await prefs.setStringList(_plansKey, items.take(50).map((e) => jsonEncode(e.toJson())).toList());
+    await prefs.setStringList(
+        _plansKey, items.take(50).map((e) => jsonEncode(e.toJson())).toList());
   }
 
   static Future<void> deletePlan(String id) async {
     final prefs = await SharedPreferences.getInstance();
     final items = await savedPlans();
     items.removeWhere((e) => e.id == id);
-    await prefs.setStringList(_plansKey, items.map((e) => jsonEncode(e.toJson())).toList());
+    await prefs.setStringList(
+        _plansKey, items.map((e) => jsonEncode(e.toJson())).toList());
   }
 
   static Future<List<FinanceReminder>> reminders() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_remindersKey) ?? [];
-    return raw.map((e) => FinanceReminder.fromJson(jsonDecode(e) as Map<String, dynamic>)).toList();
+    return raw
+        .map((e) =>
+            FinanceReminder.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .toList();
   }
 
   static Future<void> saveReminder(FinanceReminder reminder) async {
@@ -124,14 +129,16 @@ class LocalStore {
     final items = await reminders();
     items.removeWhere((e) => e.id == reminder.id);
     items.insert(0, reminder);
-    await prefs.setStringList(_remindersKey, items.take(100).map((e) => jsonEncode(e.toJson())).toList());
+    await prefs.setStringList(_remindersKey,
+        items.take(100).map((e) => jsonEncode(e.toJson())).toList());
   }
 
   static Future<void> deleteReminder(String id) async {
     final prefs = await SharedPreferences.getInstance();
     final items = await reminders();
     items.removeWhere((e) => e.id == id);
-    await prefs.setStringList(_remindersKey, items.map((e) => jsonEncode(e.toJson())).toList());
+    await prefs.setStringList(
+        _remindersKey, items.map((e) => jsonEncode(e.toJson())).toList());
   }
 
   static Future<void> setReminderCompleted(String id, bool completed) async {

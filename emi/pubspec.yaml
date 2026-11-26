@@ -1,7 +1,7 @@
 name: fincalc_india
 description: Smart financial calculators for India.
 publish_to: "none"
-version: 2.0.0+2
+version: 2.0.5+12
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

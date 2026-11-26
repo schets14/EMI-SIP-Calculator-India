@@ -19,8 +19,8 @@ android {
         applicationId = "com.emisipcalculatorindia.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.6"
+        versionCode = 12
+        versionName = "2.0.5"
     }
 
     signingConfigs {
@@ -35,8 +35,9 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            minifyEnabled false
+            minifyEnabled true
             shrinkResources false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 
